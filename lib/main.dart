@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:fintrack/models/transaction_item.dart';
 
 const purple = Color(0xFF8B6BCB);
 const ink = Color(0xFF35264D);
@@ -46,45 +47,6 @@ class FinTrackApp extends StatelessWidget {
         ),
       ),
       home: const WelcomeScreen(),
-    );
-  }
-}
-
-// MODEL TRANSAKSI
-class TransactionItem {
-  final String id;
-  final String title;
-  final String category;
-  final int amount;
-  final DateTime date;
-  final bool isIncome;
-
-  TransactionItem({
-    required this.id,
-    required this.title,
-    required this.category,
-    required this.amount,
-    required this.date,
-    required this.isIncome,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'category': category,
-        'amount': amount,
-        'date': date.toIso8601String(),
-        'isIncome': isIncome,
-      };
-
-  factory TransactionItem.fromJson(Map<String, dynamic> json) {
-    return TransactionItem(
-      id: json['id'].toString(),
-      title: json['title'].toString(),
-      category: json['category'].toString(),
-      amount: (json['amount'] as num).toInt(),
-      date: DateTime.parse(json['date'].toString()),
-      isIncome: json['isIncome'] as bool,
     );
   }
 }
