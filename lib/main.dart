@@ -4,7 +4,7 @@ import 'package:fintrack/models/transaction_item.dart';
 import 'package:fintrack/providers/transaction_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:fintrack/providers/transaction_provider.dart';
-
+import 'package:fintrack/screens/transaction_detail_screen.dart';
 const purple = Color(0xFF8B6BCB);
 const ink = Color(0xFF35264D);
 const page = Color(0xFFF7F5FA);
@@ -271,6 +271,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+    Future<void> openDetail(TransactionItem item) async {
+    final action = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TransactionDetailScreen(item: item),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (action == 'edit') {
+      await editTransaction(item);
+    } else if (action == 'delete') {
+      await deleteTransaction(item);
+    }
+  }
+
   Widget errorView() {
     return Center(
       child: Padding(
