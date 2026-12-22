@@ -1,8 +1,9 @@
-
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import 'package:fintrack/models/transaction_item.dart';
+import 'package:fintrack/providers/transaction_provider.dart';
+import 'package:provider/provider.dart';
+import 'package:fintrack/providers/transaction_provider.dart';
 
 const purple = Color(0xFF8B6BCB);
 const ink = Color(0xFF35264D);
@@ -10,7 +11,12 @@ const page = Color(0xFFF7F5FA);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const FinTrackApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => TransactionProvider()..load(),
+      child: const FinTrackApp(),
+    ),
+  );
 }
 
 class FinTrackApp extends StatelessWidget {
@@ -157,81 +163,19 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  List<TransactionItem> transactions = [];
-  bool loading = true;
   int selectedTab = 0;
   String searchQuery = '';
 
-  @override
-  void initState() {
-    super.initState();
-    loadTransactions();
-  }
-
-  Future<void> loadTransactions() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('fintrack_transactions');
-
-    if (raw != null) {
-      try {
-        final data = jsonDecode(raw) as List;
-
-        transactions = data
-            .map((item) => TransactionItem.fromJson(
-                  Map<String, dynamic>.from(item),
-                ))
-            .toList();
-
-        transactions.sort(
-          (a, b) => b.date.compareTo(a.date),
-        );
-      } catch (_) {
-        transactions = [];
-      }
-    }
-
-    if (mounted) {
-      setState(() => loading = false);
-    }
-  }
-
-  Future<void> saveTransactions() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    await prefs.setString(
-      'fintrack_transactions',
-      jsonEncode(
-        transactions.map((e) => e.toJson()).toList(),
-      ),
-    );
-  }
-
-  int get income => transactions
-      .where((e) => e.isIncome)
-      .fold(0, (sum, e) => sum + e.amount);
-
-  int get expense => transactions
-      .where((e) => !e.isIncome)
-      .fold(0, (sum, e) => sum + e.amount);
-
-  int get balance => income - expense;
-
-  List<TransactionItem> get thisMonthTransactions {
-    final now = DateTime.now();
-
-    return transactions.where((e) {
-      return e.date.month == now.month &&
-          e.date.year == now.year;
-    }).toList();
-  }
-
-  int get monthlyIncome => thisMonthTransactions
-      .where((e) => e.isIncome)
-      .fold(0, (sum, e) => sum + e.amount);
-
-  int get monthlyExpense => thisMonthTransactions
-      .where((e) => !e.isIncome)
-      .fold(0, (sum, e) => sum + e.amount);
+  // Data diambil dari Provider.
+  // Dipakai di dalam build, jadi layar otomatis tergambar ulang saat data berubah.
+  TransactionProvider get provider => context.watch<TransactionProvider>();
+  List<TransactionItem> get transactions => provider.items;
+  bool get loading => provider.loading;
+  int get income => provider.income;
+  int get expense => provider.expense;
+  int get balance => provider.balance;
+  int get monthlyIncome => provider.monthlyIncome;
+  int get monthlyExpense => provider.monthlyExpense;
 
   String rupiah(int value) {
     final digits = value.abs().toString();
@@ -248,6 +192,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> addTransaction() async {
+    final prov = context.read<TransactionProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+
     final result = await Navigator.push<TransactionItem>(
       context,
       MaterialPageRoute(
@@ -255,65 +202,82 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
 
-    if (result != null) {
-      setState(() {
-        transactions.insert(0, result);
-        transactions.sort(
-          (a, b) => b.date.compareTo(a.date),
-        );
-      });
+    if (result == null) return;
 
-      await saveTransactions();
-    }
-  }
-
-  Future<void> editTransaction(
-    TransactionItem oldItem,
-  ) async {
-    final result = await Navigator.push<TransactionItem>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AddTransactionScreen(
-          initialItem: oldItem,
+    final ok = await prov.add(result);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? 'Transaksi berhasil disimpan' : 'Gagal menyimpan transaksi',
         ),
       ),
     );
-
-    if (result != null) {
-      setState(() {
-        final index = transactions.indexWhere(
-          (item) => item.id == oldItem.id,
-        );
-
-        if (index != -1) {
-          transactions[index] = result;
-        }
-
-        transactions.sort(
-          (a, b) => b.date.compareTo(a.date),
-        );
-      });
-
-      await saveTransactions();
-    }
   }
 
-  Future<void> deleteTransaction(
-    TransactionItem item,
-  ) async {
-    setState(() {
-      transactions.removeWhere(
-        (e) => e.id == item.id,
-      );
-    });
+  Future<void> editTransaction(TransactionItem oldItem) async {
+    final prov = context.read<TransactionProvider>();
+    final messenger = ScaffoldMessenger.of(context);
 
-    await saveTransactions();
+    final result = await Navigator.push<TransactionItem>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddTransactionScreen(initialItem: oldItem),
+      ),
+    );
 
-    if (!mounted) return;
+    if (result == null) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Transaksi berhasil dihapus'),
+    final ok = await prov.edit(result);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? 'Transaksi berhasil diubah' : 'Gagal mengubah transaksi',
+        ),
+      ),
+    );
+  }
+
+  Future<void> deleteTransaction(TransactionItem item) async {
+    final prov = context.read<TransactionProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final ok = await prov.remove(item.id);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? 'Transaksi berhasil dihapus' : 'Gagal menghapus transaksi',
+        ),
+      ),
+    );
+  }
+
+  Widget errorView() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(25),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 58, color: Colors.redAccent),
+            const SizedBox(height: 14),
+            Text(
+              provider.error ?? 'Terjadi kesalahan.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: ink,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () => context.read<TransactionProvider>().load(),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba Lagi'),
+              style: FilledButton.styleFrom(backgroundColor: purple),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -336,13 +300,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-      body: loading
+            body: loading
           ? const Center(
               child: CircularProgressIndicator(color: purple),
             )
-          : selectedTab == 0
-              ? dashboardContent()
-              : historyContent(),
+          : provider.error != null
+              ? errorView()
+              : selectedTab == 0
+                  ? dashboardContent()
+                  : historyContent(),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: addTransaction,
         backgroundColor: purple,
