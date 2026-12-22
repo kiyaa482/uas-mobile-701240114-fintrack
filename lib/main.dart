@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import 'package:fintrack/constants/app_colors.dart';
 import 'package:fintrack/models/transaction_item.dart';
 import 'package:fintrack/providers/transaction_provider.dart';
-import 'package:provider/provider.dart';
-import 'package:fintrack/providers/transaction_provider.dart';
+import 'package:fintrack/screens/add_transaction_screen.dart';
 import 'package:fintrack/screens/transaction_detail_screen.dart';
-import 'package:fintrack/constants/app_colors.dart';
-
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -157,8 +156,7 @@ class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  State<DashboardScreen> createState() =>
-      _DashboardScreenState();
+  State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
@@ -236,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-    Future<void> deleteTransaction(TransactionItem item) async {
+  Future<void> deleteTransaction(TransactionItem item) async {
     final prov = context.read<TransactionProvider>();
     final messenger = ScaffoldMessenger.of(context);
 
@@ -270,7 +268,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
-    Future<void> openDetail(TransactionItem item) async {
+
+  Future<void> openDetail(TransactionItem item) async {
     final action = await Navigator.push<String>(
       context,
       MaterialPageRoute(
@@ -336,7 +335,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-            body: loading
+      body: loading
           ? const Center(
               child: CircularProgressIndicator(color: purple),
             )
@@ -408,7 +407,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
-                color: purple.withOpacity(0.20),
+                color: purple.withValues(alpha: 0.20),
                 blurRadius: 16,
                 offset: const Offset(0, 7),
               ),
@@ -659,9 +658,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       : 'Coba gunakan kata kunci yang berbeda.',
                 )
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    16, 8, 16, 100,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                   children: filtered.map(transactionTile).toList(),
                 ),
         ),
@@ -681,6 +678,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
       child: ListTile(
+        onTap: () => openDetail(item),
         contentPadding: const EdgeInsets.only(
           left: 13,
           right: 4,
@@ -690,12 +688,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ? const Color(0xFFE4F5EA)
               : const Color(0xFFFFE9E9),
           child: Icon(
-            item.isIncome
-                ? Icons.south_west
-                : Icons.north_east,
-            color: item.isIncome
-                ? Colors.green
-                : Colors.redAccent,
+            item.isIncome ? Icons.south_west : Icons.north_east,
+            color: item.isIncome ? Colors.green : Colors.redAccent,
           ),
         ),
         title: Text(
@@ -717,9 +711,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
-                color: item.isIncome
-                    ? Colors.green
-                    : Colors.redAccent,
+                color: item.isIncome ? Colors.green : Colors.redAccent,
               ),
             ),
             PopupMenuButton<String>(
@@ -774,9 +766,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   ) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          25, 55, 25, 55,
-        ),
+        padding: const EdgeInsets.fromLTRB(25, 55, 25, 55),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -800,298 +790,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               subtitle,
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// FORM TAMBAH DAN EDIT TRANSAKSI
-class AddTransactionScreen extends StatefulWidget {
-  final TransactionItem? initialItem;
-
-  const AddTransactionScreen({
-    super.key,
-    this.initialItem,
-  });
-
-  @override
-  State<AddTransactionScreen> createState() =>
-      _AddTransactionScreenState();
-}
-
-class _AddTransactionScreenState
-    extends State<AddTransactionScreen> {
-  final formKey = GlobalKey<FormState>();
-  final titleController = TextEditingController();
-  final amountController = TextEditingController();
-
-  bool isIncome = true;
-  String category = 'Gaji';
-  DateTime date = DateTime.now();
-
-  @override
-  void initState() {
-    super.initState();
-
-    final item = widget.initialItem;
-
-    if (item != null) {
-      titleController.text = item.title;
-      amountController.text = item.amount.toString();
-      isIncome = item.isIncome;
-      category = item.category;
-      date = item.date;
-    }
-  }
-
-  List<String> get categories => isIncome
-      ? [
-          'Gaji',
-          'Uang Saku',
-          'Bonus',
-          'Usaha',
-          'Lainnya',
-        ]
-      : [
-          'Makanan',
-          'Transportasi',
-          'Belanja',
-          'Pendidikan',
-          'Tagihan',
-          'Kesehatan',
-          'Hiburan',
-          'Lainnya',
-        ];
-
-  @override
-  void dispose() {
-    titleController.dispose();
-    amountController.dispose();
-    super.dispose();
-  }
-
-  Future<void> chooseDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: date,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: purple,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked != null) {
-      setState(() => date = picked);
-    }
-  }
-
-  void submit() {
-    if (!formKey.currentState!.validate()) return;
-
-    final amount = int.parse(
-      amountController.text
-          .replaceAll('.', '')
-          .replaceAll(',', ''),
-    );
-
-    final transaction = TransactionItem(
-      id: widget.initialItem?.id ??
-          DateTime.now().microsecondsSinceEpoch.toString(),
-      title: titleController.text.trim(),
-      category: category,
-      amount: amount,
-      date: date,
-      isIncome: isIncome,
-    );
-
-    Navigator.pop(context, transaction);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.initialItem == null
-              ? 'Tambah Transaksi'
-              : 'Edit Transaksi',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      body: Form(
-        key: formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Text(
-              'Jenis Transaksi',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: ink,
-              ),
-            ),
-            const SizedBox(height: 10),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(
-                  value: true,
-                  label: Text('Pemasukan'),
-                  icon: Icon(Icons.add_circle_outline),
-                ),
-                ButtonSegment(
-                  value: false,
-                  label: Text('Pengeluaran'),
-                  icon: Icon(Icons.remove_circle_outline),
-                ),
-              ],
-              selected: {isIncome},
-              onSelectionChanged: (value) {
-                setState(() {
-                  isIncome = value.first;
-                  category = categories.first;
-                });
-              },
-            ),
-            const SizedBox(height: 22),
-            const Text(
-              'Nama transaksi',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: titleController,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                hintText: 'Contoh: Makan siang',
-                prefixIcon: Icon(Icons.edit_note),
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Nama transaksi wajib diisi.';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              'Nominal (Rp)',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: amountController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                hintText: 'Contoh: 25000',
-                prefixText: 'Rp ',
-                prefixIcon: Icon(Icons.payments_outlined),
-              ),
-              validator: (value) {
-                final parsed = int.tryParse(
-                  (value ?? '')
-                      .replaceAll('.', '')
-                      .replaceAll(',', ''),
-                );
-
-                if (parsed == null || parsed <= 0) {
-                  return 'Masukkan nominal lebih dari 0.';
-                }
-
-                return null;
-              },
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              'Kategori',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              value: categories.contains(category)
-                  ? category
-                  : categories.first,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.category_outlined),
-              ),
-              items: categories.map((item) {
-                return DropdownMenuItem(
-                  value: item,
-                  child: Text(item),
-                );
-              }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  category = value ?? categories.first;
-                });
-              },
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              'Tanggal',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: chooseDate,
-              icon: const Icon(Icons.calendar_today_outlined),
-              label: Text(
-                '${date.day}/${date.month}/${date.year}',
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: ink,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 15,
-                ),
-                alignment: Alignment.centerLeft,
-              ),
-            ),
-            const SizedBox(height: 28),
-            FilledButton.icon(
-              onPressed: submit,
-              icon: const Icon(Icons.save_outlined),
-              label: Text(
-                widget.initialItem == null
-                    ? 'Simpan Transaksi'
-                    : 'Simpan Perubahan',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: purple,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 16,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
-                ),
-              ),
             ),
           ],
         ),
