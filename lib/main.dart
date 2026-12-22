@@ -5,9 +5,8 @@ import 'package:fintrack/providers/transaction_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:fintrack/providers/transaction_provider.dart';
 import 'package:fintrack/screens/transaction_detail_screen.dart';
-const purple = Color(0xFF8B6BCB);
-const ink = Color(0xFF35264D);
-const page = Color(0xFFF7F5FA);
+import 'package:fintrack/constants/app_colors.dart';
+
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
