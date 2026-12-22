@@ -237,9 +237,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Future<void> deleteTransaction(TransactionItem item) async {
+    Future<void> deleteTransaction(TransactionItem item) async {
     final prov = context.read<TransactionProvider>();
     final messenger = ScaffoldMessenger.of(context);
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus transaksi?'),
+        content: Text('Transaksi "${item.title}" akan dihapus permanen.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
 
     final ok = await prov.remove(item.id);
     messenger.showSnackBar(
@@ -250,7 +271,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
-
   Widget errorView() {
     return Center(
       child: Padding(
