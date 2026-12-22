@@ -1,29 +1,41 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fintrack/main.dart';
+
+import 'package:fintrack/models/transaction_item.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const FinTrackApp());
+  group('TransactionItem', () {
+    test('toJson lalu fromJson menghasilkan data yang sama', () {
+      final item = TransactionItem(
+        id: '1',
+        title: 'Makan siang',
+        category: 'Makanan',
+        amount: 25000,
+        date: DateTime(2026, 12, 22),
+        isIncome: false,
+      );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      final hasil = TransactionItem.fromJson(item.toJson());
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      expect(hasil.id, item.id);
+      expect(hasil.title, item.title);
+      expect(hasil.category, item.category);
+      expect(hasil.amount, item.amount);
+      expect(hasil.date, item.date);
+      expect(hasil.isIncome, item.isIncome);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('fromJson membaca jenis pemasukan dengan benar', () {
+      final item = TransactionItem.fromJson({
+        'id': '2',
+        'title': 'Gaji',
+        'category': 'Gaji',
+        'amount': 1500000,
+        'date': '2026-12-22T00:00:00.000',
+        'isIncome': true,
+      });
+
+      expect(item.isIncome, true);
+      expect(item.amount, 1500000);
+    });
   });
 }
